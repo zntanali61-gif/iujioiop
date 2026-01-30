@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<!-- Search and Filter Section -->
+<div class="bg-white p-6 rounded-xl shadow-sm mb-8">
+    <form action="{{ url_for('index') }}" method="GET" class="flex flex-col md:flex-row gap-4">
+        <div class="flex-grow relative">
+            <i class="fas fa-search absolute right-3 top-3 text-gray-400"></i>
+            <input type="text" name="q" value="{{ search_query }}" placeholder="ابحث عن اسم الملف أو الوصف..." 
+                   class="w-full pr-10 pl-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+        <div class="w-full md:w-1/4">
+            <select name="category" onchange="this.form.submit()" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
+                <option value="">كل التصنيفات</option>
+                {% for cat in categories %}
+                <option value="{{ cat['category'] }}" {% if current_category == cat['category'] %}selected{% endif %}>{{ cat['category'] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white px-6 py-2 rounded-lg transition shadow">
+            بحث
+        </button>
+        {% if search_query or current_category %}
+        <a href="{{ url_for('index') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2 rounded-lg transition text-center flex items-center justify-center">
+            إلغاء
+        </a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Stats (Simple) -->
+<div class="flex justify-between items-center mb-6">
+    <h2 class="text-2xl font-bold text-gray-800">
+        {% if current_category %}
+            الملفات في تصنيف "{{ current_category }}"
+        {% elif search_query %}
+            نتائج البحث عن "{{ search_query }}"
+        {% else %}
+            جميع الملفات
+        {% endif %}
+    </h2>
+    <span class="bg-blue-100 text-blue-800 text-sm font-semibold px-3 py-1 rounded-full">
+        {{ files|length }} ملف
+    </span>
+</div>
+
+<!-- Files Grid -->
+{% if files %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    {% for file in files %}
+    <div class="bg-white rounded-xl shadow hover:shadow-lg transition duration-200 overflow-hidden flex flex-col border border-gray-100 group">
+        
+        <!-- File Icon/Preview Area -->
+        <div class="h-40 bg-gray-50 flex items-center justify-center relative overflow-hidden">
+            {% set ext = file['file_type'] %}
+            {% if ext in ['jpg', 'jpeg', 'png', 'gif'] %}
+                <img src="{{ url_for('download_file', file_id=file['id']) }}" class="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition">
+            {% elif ext == 'pdf' %}
+                <i class="fas fa-file-pdf text-red-500 text-6xl"></i>
+            {% elif ext in ['doc', 'docx'] %}
+                <i class="fas fa-file-word text-blue-500 text-6xl"></i>
+            {% elif ext in ['xls', 'xlsx'] %}
+                <i class="fas fa-file-excel text-green-500 text-6xl"></i>
+            {% elif ext in ['zip', 'rar'] %}
+                <i class="fas fa-file-archive text-yellow-500 text-6xl"></i>
+            {% else %}
+                <i class="fas fa-file-alt text-gray-400 text-6xl"></i>
+            {% endif %}
+
+            <!-- Hover Overlay -->
+            <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition duration-300 flex items-center justify-center space-x-2 space-x-reverse opacity-0 group-hover:opacity-100">
+                <a href="{{ url_for('download_file', file_id=file['id']) }}" class="bg-white text-gray-800 p-2 rounded-full shadow hover:bg-blue-50 transition" title="تحميل">
+                    <i class="fas fa-download"></i>
+                </a>
+                <form action="{{ url_for('delete_file', file_id=file['id']) }}" method="POST" onsubmit="return confirm('هل أنت متأكد من حذف هذا الملف؟');" class="inline">
+                    <button type="submit" class="bg-white text-red-600 p-2 rounded-full shadow hover:bg-red-50 transition" title="حذف">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- File Details -->
+        <div class="p-4 flex flex-col flex-grow">
+            <div class="flex justify-between items-start mb-2">
+                <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded">{{ file['category'] }}</span>
+                <span class="text-gray-400 text-xs">{{ file['upload_date'].split(' ')[0] }}</span>
+            </div>
+            <h3 class="font-bold text-gray-800 truncate mb-1" title="{{ file['original_name'] }}">{{ file['original_name'] }}</h3>
+            <p class="text-gray-500 text-sm line-clamp-2 mb-3 flex-grow">{{ file['description'] or 'لا يوجد وصف' }}</p>
+            <div class="pt-3 border-t flex justify-between items-center text-sm text-gray-500">
+                <span>{{ file['file_size'] | format_size }}</span>
+                <span class="uppercase">{{ file['file_type'] }}</span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-20 bg-white rounded-xl shadow-sm border border-dashed border-gray-300">
+    <i class="fas fa-folder-open text-gray-300 text-6xl mb-4"></i>
+    <p class="text-xl text-gray-500 mb-4">لا توجد ملفات لعرضها</p>
+    <button onclick="document.getElementById('uploadModal').classList.remove('hidden')" class="text-blue-600 hover:text-blue-800 font-medium">
+        اضغط هنا لرفع أول ملف
+    </button>
+</div>
+{% endif %}
+
+{% endblock %}
